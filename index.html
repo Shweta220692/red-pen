@@ -117,6 +117,9 @@
   .chip-n { font-weight: 400; font-size: 12px; opacity: .8; margin-left: 4px; }
   .topic-tag { display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
                color: var(--red); border: 1px solid var(--red); border-radius: 99px; padding: 3px 10px; margin-bottom: 4px; }
+  /* NEW: styles for the Daily Challenge card and the streak line. */
+  .streak { font-weight: 600; color: var(--red); }
+  .muted { color: var(--muted); font-size: 14px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   [hidden] { display: none !important; }
 </style>
@@ -429,7 +432,7 @@ const progress = $("#progress");
 const CATCH = 10, FALSE_FLAG = 5;
 /* CHANGED: the game now remembers which rounds are being played ("rounds")
    and which topic the player picked ("selectedTopic"). */
-let state = { round: 0, rounds: [], marks: new Set(), checked: false, scores: [] };
+let state = { round: 0, rounds: [], daily: false, marks: new Set(), checked: false, scores: [] };
 let selectedTopic = "mix";
 
 function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
@@ -444,14 +447,176 @@ function topicLabel(id) { const t = TOPICS.find(x => x.id === id); return t ? t.
 function totalErrors() { return state.rounds.reduce((n, r) => n + r.sentences.filter(s => s.err).length, 0); }
 
 /* ------------------------------------------------------------------
+   NEW: DAILY CHALLENGE
+   One round a day, the same round for everyone on the same calendar
+   date. Everything here stays in the player's own browser (it uses
+   "localStorage", a small private notepad inside the browser). Nothing
+   is sent to any server.
+   The sections below are:
+     1. Date helpers (today's date, plus the ?testdate= testing trick)
+     2. Saving and loading the player's daily record
+     3. Starting the daily round, and showing the result
+     4. The shared "Share my score" button
+------------------------------------------------------------------- */
+
+/* 1. DATE HELPERS.
+   Dates are written as text like "2026-12-13" (year-month-day).
+   The daily round is chosen by counting the days since 2026-12-01
+   and taking the remainder after dividing by the number of rounds
+   (so it cycles through all the rounds, then starts again).
+   TESTING: if the page address ends with ?testdate=2026-12-14, the game
+   pretends that is today's date. Without it, the real local date is used. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function pad2(n) { return String(n).padStart(2, "0"); }
+function realToday() {
+  const d = new Date();
+  return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+}
+function validDateStr(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const p = s.split("-").map(Number);
+  const t = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  return t.getUTCFullYear() === p[0] && t.getUTCMonth() === p[1] - 1 && t.getUTCDate() === p[2];
+}
+function todayStr() {
+  let t = null;
+  try { t = new URLSearchParams(window.location.search).get("testdate"); } catch (e) { t = null; }
+  return (t && validDateStr(t)) ? t : realToday();
+}
+function dayNumber(s) {
+  const p = s.split("-").map(Number);
+  return Math.round((Date.UTC(p[0], p[1] - 1, p[2]) - Date.UTC(2026, 11, 1)) / 86400000);
+}
+function dailyIndex(s) {
+  const n = ROUNDS.length;
+  return ((dayNumber(s) % n) + n) % n;
+}
+function previousDay(s) {
+  const p = s.split("-").map(Number);
+  const t = new Date(Date.UTC(p[0], p[1] - 1, p[2] - 1));
+  return t.getUTCFullYear() + "-" + pad2(t.getUTCMonth() + 1) + "-" + pad2(t.getUTCDate());
+}
+function prettyDate(s) {
+  const p = s.split("-").map(Number);
+  return MONTHS[p[1] - 1] + " " + p[2];
+}
+
+/* 2. SAVING AND LOADING.
+   The record holds: the date last played, the score, the rank, and the
+   streak. If the browser blocks saving (for example, in some private
+   windows), the game still works for this visit but cannot remember
+   anything for next time. */
+const DAILY_KEY = "redpen.daily.v1";
+let memoryDaily = null;
+function loadDaily() {
+  try {
+    const raw = window.localStorage.getItem(DAILY_KEY);
+    if (raw) {
+      const rec = JSON.parse(raw);
+      if (rec && typeof rec.lastDate === "string") return rec;
+    }
+  } catch (e) { /* saving is blocked or the saved text is damaged: ignore it */ }
+  return memoryDaily;
+}
+function saveDaily(rec) {
+  memoryDaily = rec;
+  try { window.localStorage.setItem(DAILY_KEY, JSON.stringify(rec)); } catch (e) { /* ignore */ }
+}
+function streakText(n) { return `Daily streak: ${n} day${n === 1 ? "" : "s"}`; }
+
+/* 3. STARTING THE DAILY ROUND AND SHOWING THE RESULT.
+   When the player taps "Daily Challenge":
+   - If they already played today, show their saved result (no replay).
+   - Otherwise start today's round.
+   When they finish, finishDaily() works out the streak and saves the result:
+   - played yesterday  -> streak goes up by 1
+   - skipped a day (or first time) -> streak starts again at 1 */
+function startDaily() {
+  const day = todayStr();
+  const saved = loadDaily();
+  if (saved && saved.lastDate === day) { renderDailyResult(saved, null); return; }
+  state = { round: 0, rounds: [ROUNDS[dailyIndex(day)]], daily: true, marks: new Set(), checked: false, scores: [] };
+  renderRound();
+}
+
+function finishDaily() {
+  const day = todayStr();
+  const total = totalErrors();
+  const max = total * CATCH;
+  const score = Math.max(0, state.scores.reduce((n, s) => n + s.pts, 0));
+  const caught = state.scores.reduce((n, s) => n + s.hits, 0);
+  const rank = rankFor(Math.round(score / max * 100));
+  const prev = loadDaily();
+  const streak = (prev && prev.lastDate === previousDay(day)) ? (prev.streak || 0) + 1 : 1;
+  const rec = { lastDate: day, score: score, max: max, caught: caught, total: total, rank: rank, streak: streak };
+  saveDaily(rec);
+  const missed = [];
+  state.scores.forEach(s => s.missedTypes.forEach(t => { if (missed.indexOf(t) === -1) missed.push(t); }));
+  renderDailyResult(rec, missed);
+}
+
+/* The Daily Challenge result screen. "missed" is the list of mistake types
+   the player missed; it is only known right after playing (null when they
+   come back later the same day), so the checklist only shows the first time. */
+function renderDailyResult(rec, missed) {
+  progress.textContent = "Daily Challenge";
+  const shareText = `Red Pen Daily, ${prettyDate(rec.lastDate)}: ${rec.caught}/${rec.total} caught. Rank: ${rec.rank}. Can you beat it? ${GAME_URL}`;
+  let checklistHtml = "";
+  if (missed && missed.length) {
+    checklistHtml = `<div class="card checklist"><h2 class="ui">Your red-pen checklist</h2><p style="margin:0">Check for these next time:</p><ul>${missed.map(t =>
+      `<li><b>${esc(t)}</b><br><span class="tip">${esc(tipFor(t))}</span></li>`).join("")}</ul></div>`;
+  }
+  app.innerHTML = `
+    <div class="card" style="text-align:center">
+      <h2 class="ui">Daily Challenge, ${esc(prettyDate(rec.lastDate))}</h2>
+      <div class="big">${rec.score}<span style="font-size:.35em;color:var(--muted)"> / ${rec.max}</span></div>
+      <div class="rank">${esc(rec.rank)}</div>
+      <p class="score">You caught ${rec.caught} of ${rec.total} planted mistakes.</p>
+      <p class="score streak">${esc(streakText(rec.streak))}</p>
+      <p style="margin:8px 0 0"><b>Come back tomorrow for a new round.</b></p>
+      <div class="row ui" style="justify-content:center">
+        <button class="btn" id="share">Share my score</button>
+        <button class="btn ghost" id="home">Back to start</button>
+      </div>
+    </div>
+    ${checklistHtml}`;
+  attachShare(shareText);
+  $("#home").addEventListener("click", renderStart);
+  window.scrollTo(0, 0);
+}
+
+/* 4. THE SHARED "SHARE MY SCORE" BUTTON.
+   Used by both the normal end screen and the Daily Challenge result.
+   Copies the text to the clipboard and shows "Copied!". */
+function attachShare(shareText) {
+  $("#share").addEventListener("click", () => {
+    copyText(shareText).then(ok => {
+      toast(ok ? "Copied!" : "Could not copy here. Please select and copy the text yourself.");
+      if (ok) {
+        const btn = $("#share"); btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Share my score"; }, 2000);
+      }
+    });
+  });
+}
+
+/* ------------------------------------------------------------------
    CHANGED: the start screen.
    NEW in this part: a topic picker. The player taps "Mix of everything"
    or one topic (Essay, Job, News, Review, Wellness) before starting.
    Each button shows how many rounds it holds. A topic with no rounds
    is greyed out. Their choice is kept if they tap "Play again".
+   ALSO NEW: the Daily Challenge card at the top, with the streak line.
 ------------------------------------------------------------------- */
 function renderStart() {
   progress.textContent = "";
+  /* NEW: work out what the Daily Challenge card should say today. */
+  const day = todayStr();
+  const saved = loadDaily();
+  const doneToday = !!(saved && saved.lastDate === day);
+  const streakAlive = !!(saved && (saved.lastDate === day || saved.lastDate === previousDay(day)));
+  const streakLine = streakAlive ? streakText(saved.streak || 1) : "Finish today's round to start a streak.";
+  const testNote = day !== realToday() ? ` <span class="muted">(test date: ${esc(day)})</span>` : "";
   const options = [{ id: "mix", label: "Mix of everything" }].concat(TOPICS);
   const chips = options.map(t => {
     const n = roundsFor(t.id).length;
@@ -461,6 +626,12 @@ function renderStart() {
   app.innerHTML = `
     <h1>Can you out-edit<br>an <em>AI</em>?</h1>
     <p class="lede">An AI wrote these drafts, fast and with total confidence. Your job: hold the red pen, check each draft against its house rules, and catch what it got wrong.</p>
+    <div class="card">
+      <h2 class="ui">Daily Challenge</h2>
+      <p style="margin:0 0 6px">${doneToday ? "You have played today's round. Tap to see your score." : "One round a day, the same for everyone today (" + esc(prettyDate(day)) + ")."}${testNote}</p>
+      <p class="score streak" style="margin:0">${esc(streakLine)}</p>
+      <div class="row"><button class="btn" id="daily">Daily Challenge</button></div>
+    </div>
     <div class="card">
       <h2 class="ui">Pick a topic</h2>
       <div class="chips" role="radiogroup" aria-label="Topic">${chips}</div>
@@ -479,16 +650,17 @@ function renderStart() {
     renderStart();
   }));
   $("#start").addEventListener("click", () => {
-    state = { round: 0, rounds: roundsFor(selectedTopic), marks: new Set(), checked: false, scores: [] };
+    state = { round: 0, rounds: roundsFor(selectedTopic), daily: false, marks: new Set(), checked: false, scores: [] };
     renderRound();
   });
+  $("#daily").addEventListener("click", startDaily);
 }
 
 /* CHANGED: each round now shows its topic tag above the title. */
 function renderRound() {
   const r = state.rounds[state.round];
   const n = r.sentences.filter(s => s.err).length;
-  progress.textContent = `Round ${state.round + 1} of ${state.rounds.length}`;
+  progress.textContent = state.daily ? "Daily Challenge" : `Round ${state.round + 1} of ${state.rounds.length}`;
   const draft = r.sentences.map((s, i) =>
     `<button class="sent" type="button" data-i="${i}" aria-pressed="false">${esc(s.t)}</button>`).join(" ");
   app.innerHTML = `
@@ -578,6 +750,8 @@ function rankFor(pct) {
 }
 
 function renderEnd() {
+  /* NEW: a finished Daily Challenge gets its own result screen (and is saved). */
+  if (state.daily) { finishDaily(); return; }
   const max = totalErrors() * CATCH;
   const raw = state.scores.reduce((n, s) => n + s.pts, 0);
   const score = Math.max(0, raw);
@@ -614,16 +788,9 @@ function renderEnd() {
     </div>
     <div class="card checklist"><h2 class="ui">Your red-pen checklist</h2>${checklistHtml}</div>`;
 
-  /* NEW: the "Share my score" button. Copies the text and shows "Copied!". */
-  $("#share").addEventListener("click", () => {
-    copyText(shareText).then(ok => {
-      toast(ok ? "Copied!" : "Could not copy here. Please select and copy the text yourself.");
-      if (ok) {
-        const btn = $("#share"); btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Share my score"; }, 2000);
-      }
-    });
-  });
+  /* NEW: the "Share my score" button. Copies the text and shows "Copied!".
+     (The copying code now lives in attachShare, in the Daily Challenge section.) */
+  attachShare(shareText);
   $("#again").addEventListener("click", renderStart);
   window.scrollTo(0, 0);
 }
