@@ -120,6 +120,37 @@
   /* NEW: styles for the Daily Challenge card and the streak line. */
   .streak { font-weight: 600; color: var(--red); }
   .muted { color: var(--muted); font-size: 14px; }
+  /* NEW: styles for the "Check my draft" mode (text box, privacy note,
+     on/off switches, highlights, labels on highlights, checklist, progress bar). */
+  .draft-input { display: block; width: 100%; min-height: 220px; margin-top: 8px; font: 17px/1.5 Georgia, "Times New Roman", serif;
+                 color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; resize: vertical; }
+  .draft-input:focus-visible { outline: 3px solid #1d6fdc; outline-offset: 2px; }
+  .note { font-size: 14px; color: var(--muted); background: var(--grey-soft); border-radius: 10px; padding: 10px 12px; margin: 12px 0 0; line-height: 1.45; }
+  .toggles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 14px; margin-top: 6px; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-size: 15px; min-height: 40px; cursor: pointer; }
+  .toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--red); flex: none; }
+  .toggle .cnt { color: var(--muted); font-size: 13px; }
+  .swatch { display: inline-block; min-width: 44px; text-align: center; font: 700 10px -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+            letter-spacing: .05em; color: #fff; border-radius: 4px; padding: 3px 5px; white-space: nowrap; }
+  .checked-text { font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  mark.hl { color: inherit; border-bottom: 2px solid; border-radius: 2px; padding: 0 1px;
+            -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  a.fbadge { font: 700 10px -apple-system, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: .04em; color: #fff; border-radius: 4px;
+             padding: 1px 4px; margin: 0 2px; vertical-align: 2px; text-decoration: none; white-space: nowrap; }
+  a.fbadge:focus-visible { outline: 3px solid #1d6fdc; outline-offset: 2px; }
+  a.fbadge.done { opacity: .5; }
+  a.fbadge.done::before { content: "\2713 "; }
+  .meter { height: 8px; background: var(--grey-soft); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .meter > div { height: 100%; width: 0; background: var(--green); transition: width .2s; }
+  .flags { list-style: none; margin: 4px 0 0; padding: 0; }
+  .flag { display: flex; gap: 12px; align-items: flex-start; padding: 12px 6px; border-top: 1px solid var(--line); border-radius: 6px; }
+  .flag:first-child { border-top: 0; }
+  .flag input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--green); flex: none; cursor: pointer; }
+  .flag label { cursor: pointer; flex: 1; }
+  .flag .ftext { font-style: italic; overflow-wrap: anywhere; }
+  .flag .fprompt { display: block; color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .flag.done .ftext { text-decoration: line-through; text-decoration-color: var(--muted); }
+  .flag.flash { background: var(--grey-soft); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   [hidden] { display: none !important; }
 </style>
@@ -147,6 +178,8 @@
    with "t" (the text). If a sentence has a planted mistake, add
    err: { type: "Short label", why: "Why it is wrong" }.
    Add, remove or reword rounds freely: the game adapts.
+   The word lists for the "Check my draft" mode are further down,
+   under "CHECK MY DRAFT" MODE, section A.
 ------------------------------------------------------------------- */
 const ROUNDS = [
   {
@@ -601,12 +634,430 @@ function attachShare(shareText) {
 }
 
 /* ------------------------------------------------------------------
+   NEW: "CHECK MY DRAFT" MODE
+   A second mode for anyone reviewing text written by an AI tool.
+   The user pastes a draft. The page highlights the places where AI
+   drafts most often go wrong (numbers, quotes, links, vague sources,
+   absolute claims and so on) and builds a checklist to tick off.
+
+   IMPORTANT: this tool cannot verify facts and cannot tell whether
+   text was written by an AI. It only points at what a human should
+   double-check.
+
+   PRIVACY: the pasted text only lives inside this open page. It is
+   never saved (not even in the browser) and never sent anywhere.
+
+   The sections below are:
+     A. The word lists (edit these to change what gets flagged)
+     B. The ten checks: name, label, colour, prompt, on or off
+     C. The finders that spot each check in the text
+     D. The screens: paste box, highlighted results, checklist
+------------------------------------------------------------------- */
+
+/* A. THE WORD LISTS.
+   Each list is words or phrases in quotation marks, separated by commas.
+   Capital letters don't matter, and straight and curly apostrophes both work.
+   Add, remove or reword freely. */
+
+/* Check 1, Numbers: words that signal a figure. Percentages, money amounts,
+   "10 times" and "3x" are found automatically as well. */
+const NUMBER_WORDS = ["million", "millions", "billion", "billions", "trillion", "lakh", "crore",
+  "doubled", "doubling", "tripled", "tripling", "quadrupled", "halved", "twice"];
+
+/* Check 4, Vague authority: claims that lean on an unnamed source. */
+const VAGUE_AUTHORITY = ["studies show", "studies suggest", "studies have shown", "research shows",
+  "research suggests", "research has shown", "experts say", "experts agree", "experts believe",
+  "according to experts", "scientists say", "it is widely known", "it's widely known",
+  "it is well known", "it's well known", "it is widely accepted", "a recent study", "recent studies",
+  "a recent survey", "reports suggest", "many believe", "data shows", "data suggests"];
+
+/* Check 5, Absolutes and superlatives. */
+const ABSOLUTES = ["best", "worst", "always", "never", "everyone", "everybody", "no one", "nobody",
+  "guaranteed", "guarantee", "guarantees", "proven", "leading", "world-class", "unbeatable",
+  "unmatched", "perfect", "the only"];
+
+/* Check 6, Dates and timing: words that can go out of date. Four-digit
+   years (like 2023) and decades (like 2020s) are found automatically. */
+const TIMING_WORDS = ["last year", "this year", "next year", "last month", "this month", "recently",
+  "currently", "as of", "to date", "these days", "at the moment", "latest", "nowadays"];
+
+/* Check 7, Changes and maths: change words. They are only flagged when a
+   number appears close by in the same sentence. */
+const CHANGE_WORDS = ["rose", "rise", "rises", "risen", "rising", "fell", "fall", "falls", "fallen",
+  "increase", "increased", "increases", "increasing", "decrease", "decreased", "decreases",
+  "grew", "grow", "grows", "grown", "growth", "dropped", "drop", "drops", "declined", "decline",
+  "jumped", "surged", "soared", "plunged", "doubled", "tripled", "halved", "cut", "boosted"];
+
+/* Check 8, High-stakes claims: health, money and legal wording. */
+const HIGH_STAKES = ["cure", "cures", "cured", "treats", "heals", "prevents", "clinically proven",
+  "clinically tested", "doctor recommended", "dermatologist approved", "FDA approved",
+  "guaranteed returns", "guaranteed return", "risk-free", "no risk", "legal advice",
+  "medical advice", "financial advice", "tax advice", "diagnose", "diagnoses"];
+
+/* Check 9, Style tells: common AI-style phrasing. The pattern
+   "not just X, it's Y" (and "not only X but Y") is found automatically. */
+const STYLE_TELLS = ["in today's fast-paced world", "in today's digital age", "in today's world",
+  "in the ever-evolving", "ever-evolving landscape", "delve", "delves", "delving",
+  "it's important to note", "it is important to note", "it's worth noting", "it is worth noting",
+  "in conclusion", "tapestry", "navigate the complexities", "game-changer", "unlock the power",
+  "a testament to", "plays a crucial role", "in the realm of", "embark on", "let's dive in"];
+
+/* The words copied by the "Copy a follow-up prompt for my AI" button. */
+const FOLLOW_UP_PROMPT = "List every number, quote, source, link and name in your draft. For each, tell me where it came from. Mark anything you cannot verify as TBD, and do not invent anything.";
+
+/* The note shown on the page about what the tool can and can't do. */
+const PRIVACY_NOTE = "This tool can't verify facts or detect AI writing. It highlights what to double-check. Everything runs in your browser and nothing is uploaded. Please don't paste confidential material.";
+
+/* B. THE TEN CHECKS.
+   "tag" is the short label shown on each highlight (so the page never
+   relies on colour alone). "on: false" means the check starts switched off. */
+const CHECKS = [
+  { id: "numbers",  n: 1,  label: "Numbers",                   tag: "NUM",   color: "#1d4ed8", on: true,
+    prompt: "Where does this number come from? Find the source." },
+  { id: "quotes",   n: 2,  label: "Quotes",                    tag: "QUOTE", color: "#7c3aed", on: true,
+    prompt: "Is this a real quote? Search the exact words." },
+  { id: "links",    n: 3,  label: "Links and citations",       tag: "LINK",  color: "#0f766e", on: true,
+    prompt: "Open it. Does it exist, and does it say this?" },
+  { id: "vague",    n: 4,  label: "Vague authority",           tag: "WHO?",  color: "#b45309", on: true,
+    prompt: "Which study? Which expert? Name them or cut the claim." },
+  { id: "absolute", n: 5,  label: "Absolutes and superlatives", tag: "ABS",  color: "#be123c", on: true,
+    prompt: "Can you prove this? If not, soften it." },
+  { id: "dates",    n: 6,  label: "Dates and timing",          tag: "DATE",  color: "#4d7c0f", on: true,
+    prompt: "Is this still true? AI tools can be out of date." },
+  { id: "maths",    n: 7,  label: "Changes and maths",         tag: "MATH",  color: "#0369a1", on: true,
+    prompt: "Recalculate this yourself." },
+  { id: "stakes",   n: 8,  label: "High-stakes claims",        tag: "RISK",  color: "#b91c1c", on: true,
+    prompt: "Check this with a qualified professional before using it." },
+  { id: "style",    n: 9,  label: "Style tells",               tag: "STYLE", color: "#a21caf", on: true,
+    prompt: "Common AI-style phrasing. Rewrite in your own voice." },
+  { id: "names",    n: 10, label: "Names and titles",          tag: "NAME",  color: "#57534e", on: false,
+    prompt: "Is this person or organization real, and is the title right?" }
+];
+
+/* C. THE FINDERS.
+   Each finder looks through the text and returns the start and end
+   position of everything it flags. You shouldn't need to edit these:
+   change the word lists in section A instead. */
+
+/* Turns a word list into a search pattern that matches whole words only. */
+function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function listRe(list) {
+  const parts = list.slice().sort((a, b) => b.length - a.length)
+    .map(p => escRe(p.trim()).replace(/\s+/g, "\\s+").replace(/['’]/g, "['’]"));
+  return new RegExp("\\b(?:" + parts.join("|") + ")\\b", "gi");
+}
+/* Runs a pattern over the text and collects every match.
+   "trim" removes punctuation stuck to the end (for example a full stop after a link). */
+function findAll(re, text, out, trim) {
+  re.lastIndex = 0;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    if (m[0].length === 0) { re.lastIndex++; continue; }
+    const s = m.index;
+    let e = s + m[0].length;
+    if (trim) { while (e > s && /[.,;:!?)\]'"”’]/.test(text[e - 1])) e--; }
+    if (e > s) out.push([s, e]);
+  }
+  return out;
+}
+/* Is the character at position k the end of a sentence? (A full stop
+   inside a number like 3.5 doesn't count.) */
+function isSentenceEnd(text, k) {
+  const c = text[k];
+  if (c === "\n" || c === "!" || c === "?") return true;
+  if (c === ".") return k + 1 >= text.length || /\s/.test(text[k + 1]);
+  return false;
+}
+/* Does a match start a sentence? (Used so "The" or "In" at a sentence start isn't taken for a name.) */
+function startsSentence(text, s) {
+  let k = s - 1;
+  while (k >= 0 && /[\s"“'‘(]/.test(text[k]) && text[k] !== "\n") k--;
+  return k < 0 || isSentenceEnd(text, k);
+}
+
+const RE_MONEY   = /(?:[$€£₹¥]|\b(?:Rs\.?|INR|USD|EUR|GBP)\s?)\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|trillion|bn|lakh|crore|[mk])\b)?/gi;
+const RE_PERCENT = /\b\d[\d,]*(?:\.\d+)?\s?(?:%|per\s?cent\b|percent\b)/gi;
+const RE_TIMES   = /\b\d+(?:\.\d+)?\s?(?:x\b|times\b)/gi;
+const RE_BIG     = /\b\d[\d,]*(?:\.\d+)?\s?(?:million|billion|trillion|lakh|crore)\b/gi;
+const RE_QUOTE   = /"[^"\n]{1,400}"|“[^”\n]{1,400}”/g;
+const RE_URL     = /\b(?:https?:\/\/|www\.)[^\s<>"“”]+/gi;
+const RE_CITE    = /\([A-Z][A-Za-z'’-]+(?:\s+(?:et\s+al\.?|and|&)(?:\s+[A-Z][A-Za-z'’-]+)?)?,?\s+\d{4}[a-z]?(?:,\s*pp?\.\s*\d+(?:[-–]\d+)?)?\)/g;
+const RE_ETAL    = /\bet\s+al\.?/gi;
+const RE_FOOTNOTE = /\[\d{1,3}\]/g;
+const RE_DOI     = /\bdoi:\s*\S+/gi;
+const RE_YEAR    = /\b(?:1[5-9]|20)\d{2}s?\b/g;
+const RE_NOTJUST = /\bnot\s+(?:just|only|merely|simply)\b[^.!?\n]{1,80}?(?:,|;|—|–)?\s*(?:it['’]s|it\s+is|they['’]re|this\s+is|but)\b/gi;
+const RE_NAME    = /\b(?:(?:Dr|Mr|Mrs|Ms|Prof)\.\s+)?[A-Z][A-Za-z'’-]+(?:\s+(?:&\s+)?[A-Z][A-Za-z'’-]+)+/g;
+
+const FINDERS = {
+  numbers: t => {
+    const out = [];
+    [RE_MONEY, RE_PERCENT, RE_TIMES, RE_BIG, listRe(NUMBER_WORDS)].forEach(re => findAll(re, t, out));
+    return out;
+  },
+  quotes: t => findAll(RE_QUOTE, t, []),
+  links: t => {
+    const out = [];
+    findAll(RE_URL, t, out, true);
+    findAll(RE_DOI, t, out, true);
+    [RE_CITE, RE_ETAL, RE_FOOTNOTE].forEach(re => findAll(re, t, out));
+    return out;
+  },
+  vague: t => findAll(listRe(VAGUE_AUTHORITY), t, []),
+  absolute: t => findAll(listRe(ABSOLUTES), t, []),
+  dates: t => { const out = findAll(RE_YEAR, t, []); return findAll(listRe(TIMING_WORDS), t, out); },
+  /* Change words count only when a number is within about 60 characters in the same sentence. */
+  maths: t => findAll(listRe(CHANGE_WORDS), t, []).filter(([s, e]) => {
+    let a = s; while (a > 0 && !isSentenceEnd(t, a - 1)) a--;
+    let b = e; while (b < t.length && !isSentenceEnd(t, b)) b++;
+    return /\d/.test(t.slice(Math.max(a, s - 60), Math.min(b, e + 60)));
+  }),
+  stakes: t => findAll(listRe(HIGH_STAKES), t, []),
+  style: t => { const out = findAll(listRe(STYLE_TELLS), t, []); return findAll(RE_NOTJUST, t, out); },
+  /* Two or more capitalized words in a row. If they start a sentence, the
+     first word is dropped (it's probably just capitalized as an opener). */
+  names: t => findAll(RE_NAME, t, []).map(([s, e]) => {
+    const m = t.slice(s, e);
+    if (/^(?:Dr|Mr|Mrs|Ms|Prof)\./.test(m) || !startsSentence(t, s)) return [s, e];
+    const rest = m.match(/^\S+\s+/);
+    const s2 = s + rest[0].length;
+    return t.slice(s2, e).split(/\s+/).filter(w => /^[A-Z]/.test(w)).length >= 2 ? [s2, e] : null;
+  }).filter(Boolean)
+};
+
+/* Joins overlapping matches of the same check into one flag. */
+function mergeRanges(r) {
+  r.sort((x, y) => x[0] - y[0] || y[1] - x[1]);
+  const out = [];
+  r.forEach(([s, e]) => {
+    const last = out[out.length - 1];
+    if (last && s < last[1]) last[1] = Math.max(last[1], e); else out.push([s, e]);
+  });
+  return out;
+}
+/* Runs every check over the text and returns one list of flags, in reading order. */
+function analyse(text) {
+  const flags = [];
+  CHECKS.forEach(c => {
+    mergeRanges(FINDERS[c.id](text)).forEach(([s, e]) => {
+      flags.push({ check: c, s: s, e: e, text: text.slice(s, e), key: c.id + ":" + s + ":" + e });
+    });
+  });
+  flags.sort((a, b) => a.s - b.s || b.e - a.e || a.check.n - b.check.n);
+  return flags;
+}
+
+/* D. THE SCREENS.
+   "checker" remembers, for this visit only, the pasted text, the flags,
+   which items are ticked, and which checks are switched on. */
+let checker = { text: "", flags: [], ticked: new Set(), on: {} };
+CHECKS.forEach(c => { checker.on[c.id] = c.on; });
+function activeFlags() { return checker.flags.filter(f => checker.on[f.check.id]); }
+
+/* Screen 1: the paste box. */
+function renderCheckerInput() {
+  progress.textContent = "Check my draft";
+  app.innerHTML = `
+    <h1 style="font-size:clamp(28px,6vw,40px)">Check my draft</h1>
+    <p class="lede">Paste text written by an AI tool. Red Pen highlights the numbers, quotes, sources and claims that most often go wrong, and gives you a checklist to work through.</p>
+    <div class="card">
+      <label class="ui" for="draftText" style="font-weight:600">Your draft</label>
+      <textarea id="draftText" class="draft-input" placeholder="Paste your text here"></textarea>
+      <p class="note ui">${esc(PRIVACY_NOTE)}</p>
+      <div class="row ui">
+        <button class="btn" id="runCheck">Check my draft</button>
+        <button class="btn ghost" id="home">Back to start</button>
+        <span class="score" id="inputMsg" role="status"></span>
+      </div>
+    </div>`;
+  const box = $("#draftText");
+  box.value = checker.text;
+  $("#runCheck").addEventListener("click", () => {
+    if (!box.value.trim()) { $("#inputMsg").textContent = "Paste some text first."; box.focus(); return; }
+    checker.text = box.value;
+    checker.flags = analyse(checker.text);
+    checker.ticked = new Set();
+    renderCheckerResults();
+    window.scrollTo(0, 0);
+  });
+  $("#home").addEventListener("click", renderStart);
+  window.scrollTo(0, 0);
+}
+
+/* Builds the pasted text with coloured highlights. Each flag also gets a
+   small numbered label (like "3 QUOTE") at its end, which jumps to that
+   item in the checklist. Where flags overlap, the innermost colour shows. */
+function buildHighlight(text, flags) {
+  const cuts = new Set([0, text.length]);
+  flags.forEach(f => { cuts.add(f.s); cuts.add(f.e); });
+  const pts = Array.from(cuts).sort((a, b) => a - b);
+  let html = "";
+  for (let k = 0; k < pts.length - 1; k++) {
+    const a = pts[k], b = pts[k + 1];
+    const cover = flags.filter(f => f.s <= a && f.e >= b);
+    const piece = esc(text.slice(a, b));
+    if (cover.length) {
+      const inner = cover.reduce((x, y) => (y.e - y.s) < (x.e - x.s) ? y : x);
+      const c = inner.check.color;
+      html += `<mark class="hl" style="background:${c}2e;border-bottom-color:${c}">${piece}</mark>`;
+    } else {
+      html += piece;
+    }
+    flags.forEach((f, i) => {
+      if (f.e === b) {
+        html += `<a class="fbadge${checker.ticked.has(f.key) ? " done" : ""}" id="fb-${i + 1}" href="#flag-${i + 1}" data-i="${i + 1}" style="background:${f.check.color}" aria-label="Item ${i + 1}: ${esc(f.check.label)}">${i + 1} ${esc(f.check.tag)}</a>`;
+      }
+    });
+  }
+  return html;
+}
+
+/* Screen 2: the results (progress, on/off switches, highlighted text, checklist). */
+function renderCheckerResults(focusCheck) {
+  progress.textContent = "Check my draft";
+  const active = activeFlags();
+  const counts = {};
+  checker.flags.forEach(f => { counts[f.check.id] = (counts[f.check.id] || 0) + 1; });
+  const short = (t) => t.length > 140 ? t.slice(0, 140) + "..." : t;
+
+  /* The summary of how many flags were found per check type. */
+  const found = CHECKS.filter(c => checker.on[c.id] && counts[c.id]).map(c => `${c.label} ${counts[c.id]}`);
+  const summary = active.length
+    ? `Found ${active.length} thing${active.length === 1 ? "" : "s"} to check: ${found.join(", ")}.`
+    : "Nothing flagged with the checks that are switched on. That doesn't mean the text is accurate, so still read it carefully.";
+
+  const toggles = CHECKS.map(c => `
+    <label class="toggle"><input type="checkbox" data-check="${c.id}"${checker.on[c.id] ? " checked" : ""}>
+      <span class="swatch" style="background:${c.color}">${esc(c.tag)}</span>${esc(c.label)} <span class="cnt">(${counts[c.id] || 0})</span></label>`).join("");
+
+  const items = active.map((f, i) => {
+    const done = checker.ticked.has(f.key);
+    return `<li class="flag${done ? " done" : ""}" id="flag-${i + 1}">
+      <input type="checkbox" id="fchk-${i + 1}" data-key="${esc(f.key)}" data-i="${i + 1}"${done ? " checked" : ""}>
+      <label for="fchk-${i + 1}"><span class="swatch" style="background:${f.check.color}">${i + 1} ${esc(f.check.tag)}</span>
+        <b class="ui"> ${esc(f.check.label)}</b><br>
+        <span class="ftext">${esc(wrapQ(short(f.text)))}</span>
+        <span class="fprompt">${esc(f.check.prompt)}</span></label>
+    </li>`;
+  }).join("");
+
+  app.innerHTML = `
+    <h1 style="font-size:clamp(28px,6vw,40px)">Check my draft</h1>
+    <p class="note ui" style="margin:0 0 14px">${esc(PRIVACY_NOTE)}</p>
+    <div class="card ui">
+      <h2>Your progress</h2>
+      <p id="ckCount" aria-live="polite" style="margin:0;font-size:18px;font-weight:600"></p>
+      <div class="meter" aria-hidden="true"><div id="ckBar"></div></div>
+      <p class="score" style="margin:10px 0 0">${esc(summary)}</p>
+    </div>
+    <div class="card ui">
+      <h2>Checks to run</h2>
+      <div class="toggles">${toggles}</div>
+      <p class="muted" style="margin:8px 0 0">Names and titles starts switched off because it flags many false alarms. Tick it to switch it on.</p>
+    </div>
+    <div class="card">
+      <h2 class="ui">Your draft, highlighted</h2>
+      <div class="checked-text">${buildHighlight(checker.text, active)}</div>
+    </div>
+    ${active.length ? `<div class="card"><h2 class="ui">What to double-check</h2><ol class="flags">${items}</ol></div>` : ""}
+    <div class="row ui">
+      <button class="btn" id="copyList">Copy checklist</button>
+      <button class="btn ghost" id="copyPrompt">Copy a follow-up prompt for my AI</button>
+      <button class="btn ghost" id="editText">Edit my text</button>
+      <button class="btn ghost" id="home">Back to start</button>
+    </div>`;
+
+  updateCheckerCount();
+
+  /* Ticking an item: cross it off, grey out its label in the text, update the counter. */
+  document.querySelectorAll(".flag input").forEach(box => box.addEventListener("change", () => {
+    const key = box.dataset.key, i = box.dataset.i;
+    if (box.checked) checker.ticked.add(key); else checker.ticked.delete(key);
+    $("#flag-" + i).classList.toggle("done", box.checked);
+    const badge = $("#fb-" + i);
+    if (badge) badge.classList.toggle("done", box.checked);
+    updateCheckerCount();
+  }));
+
+  /* Clicking a label in the text jumps to that checklist item. */
+  document.querySelectorAll("a.fbadge").forEach(a => a.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    const li = $("#flag-" + a.dataset.i);
+    if (!li) return;
+    li.scrollIntoView({ behavior: "smooth", block: "center" });
+    li.classList.add("flash");
+    setTimeout(() => li.classList.remove("flash"), 1200);
+    li.querySelector("input").focus({ preventScroll: true });
+  }));
+
+  /* Switching a check on or off redraws the results but keeps your place and your ticks. */
+  document.querySelectorAll(".toggle input").forEach(t => t.addEventListener("change", () => {
+    checker.on[t.dataset.check] = t.checked;
+    const y = window.scrollY;
+    renderCheckerResults(t.dataset.check);
+    window.scrollTo(0, y);
+  }));
+  if (focusCheck) { const t = document.querySelector(`.toggle input[data-check="${focusCheck}"]`); if (t) t.focus({ preventScroll: true }); }
+
+  $("#copyList").addEventListener("click", () => copyWithFeedback("#copyList", checklistText()));
+  $("#copyPrompt").addEventListener("click", () => copyWithFeedback("#copyPrompt", FOLLOW_UP_PROMPT));
+  $("#editText").addEventListener("click", renderCheckerInput);
+  $("#home").addEventListener("click", renderStart);
+}
+
+/* Puts quotation marks round flagged text, unless it already has them (like a flagged quote). */
+function wrapQ(t) { return /^["“]/.test(t) ? t : `"${t}"`; }
+
+/* The "4 of 11 checked" counter and progress bar. */
+function updateCheckerCount() {
+  const active = activeFlags();
+  const done = active.filter(f => checker.ticked.has(f.key)).length;
+  const total = active.length;
+  $("#ckCount").textContent = total
+    ? `${done} of ${total} checked${done === total ? ". All done." : ""}`
+    : "0 of 0 checked";
+  $("#ckBar").style.width = total ? Math.round(done / total * 100) + "%" : "0%";
+}
+
+/* The plain text that "Copy checklist" puts on the clipboard. */
+function checklistText() {
+  const active = activeFlags();
+  const done = active.filter(f => checker.ticked.has(f.key)).length;
+  const lines = [
+    "Red Pen draft checklist",
+    "This list shows what to double-check. It does not verify facts or detect AI writing.",
+    `Progress: ${done} of ${active.length} checked`,
+    ""
+  ];
+  active.forEach((f, i) => {
+    lines.push(`[${checker.ticked.has(f.key) ? "x" : " "}] ${i + 1}. ${f.check.label}: ${wrapQ(f.text.replace(/\s+/g, " "))}`);
+    lines.push(`    ${f.check.prompt}`);
+  });
+  if (!active.length) lines.push("Nothing flagged.");
+  return lines.join("\n");
+}
+
+/* Copies text, then shows "Copied!" on the button and in the pop-up message. */
+function copyWithFeedback(sel, text) {
+  copyText(text).then(ok => {
+    toast(ok ? "Copied!" : "Could not copy here. Please select and copy the text yourself.");
+    const btn = $(sel);
+    if (ok && btn) {
+      const old = btn.textContent; btn.textContent = "Copied!";
+      setTimeout(() => { if (btn.isConnected) btn.textContent = old; }, 2000);
+    }
+  });
+}
+
+/* ------------------------------------------------------------------
    CHANGED: the start screen.
    NEW in this part: a topic picker. The player taps "Mix of everything"
    or one topic (Essay, Job, News, Review, Wellness) before starting.
    Each button shows how many rounds it holds. A topic with no rounds
    is greyed out. Their choice is kept if they tap "Play again".
    ALSO NEW: the Daily Challenge card at the top, with the streak line.
+   ALSO NEW: the "Check my own AI draft" card at the bottom, which opens
+   the Check my draft mode.
 ------------------------------------------------------------------- */
 function renderStart() {
   progress.textContent = "";
@@ -644,6 +1095,11 @@ function renderStart() {
         <li>Hit <b>Check my edit</b>. Catches score ${CATCH}, wrong flags cost ${FALSE_FLAG}.</li>
       </ol>
       <div class="row"><button class="btn" id="start">Pick up the pen</button></div>
+    </div>
+    <div class="card">
+      <h2 class="ui">Check my own AI draft</h2>
+      <p style="margin:0 0 6px">Paste text from any AI tool and get a checklist of what to verify before you use it.</p>
+      <div class="row"><button class="btn" id="checker">Check my draft</button></div>
     </div>`;
   document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => {
     selectedTopic = c.dataset.topic;
@@ -654,6 +1110,7 @@ function renderStart() {
     renderRound();
   });
   $("#daily").addEventListener("click", startDaily);
+  $("#checker").addEventListener("click", renderCheckerInput);
 }
 
 /* CHANGED: each round now shows its topic tag above the title. */
