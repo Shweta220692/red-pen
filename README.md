@@ -1,5 +1,6 @@
 # Red Pen: Out-edit the AI
-![Red Pen game screenshot showing a flagged sentence in an AI-written draft](screenshot.png)
+![Red Pen game screenshot showing a flagged sentence in an AI-written draft](screenshot.png.png)
+
 
 
 A small browser game for editors. An AI wrote the draft. You hold the red pen and catch what it got wrong: made-up statistics, wrong product names, fake urgency, maths errors, banned phrases and claims the brief never supported.
