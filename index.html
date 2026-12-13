@@ -180,58 +180,66 @@
   .noisy { font-size: 14px; background: var(--grey-soft); border-radius: 10px; padding: 8px 12px; margin: 10px 0 0; }
   .linkbtn { background: none; border: 0; padding: 0; font-size: 14px; font-weight: 600; color: var(--red); text-decoration: underline; cursor: pointer; }
   .linkbtn:focus-visible { outline: 3px solid #1d6fdc; outline-offset: 2px; }
+  /* NEW: GAME FEEL styles: header sound button, combo bar, CAUGHT stamp,
+     floating points, shake, XP bar, round breakdown and "Rank up!" banner. */
+  .top-right { display: flex; align-items: center; gap: 10px; }
+  .soundbtn { font: 600 13px -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ink); background: transparent;
+              border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; min-height: 34px; cursor: pointer; }
+  .soundbtn[aria-pressed="true"] { border-color: var(--red); color: var(--red); }
+  .soundbtn:focus-visible { outline: 3px solid #1d6fdc; outline-offset: 2px; }
+  .hud { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+         background: var(--paper); padding: 8px 0; margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+  .combo { display: inline-block; font-weight: 800; font-size: 16px; color: var(--ink); border: 2px solid var(--line);
+           border-radius: 99px; padding: 3px 12px; }
+  .combo.hot { color: #fff; background: var(--red); border-color: var(--red); }
+  .combo[data-level="5"] { box-shadow: 0 0 0 3px var(--red-soft); }
+  .combo.pop { animation: pop .3s ease-out; }
+  @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  .sent[aria-disabled="true"] { cursor: default; }
+  .sent[aria-disabled="true"]:hover { background: inherit; }
+  .sent.hit[aria-pressed="true"] { background: var(--green-soft); box-shadow: 0 0 0 2px var(--green); }
+  .sent.false[aria-pressed="true"] { background: var(--grey-soft); box-shadow: none; text-decoration: none; }
+  .sent[aria-pressed="true"]::after { content: none; }
+  .tag.stamp { display: inline-block; color: var(--red); background: transparent; border: 2px solid var(--red);
+               border-radius: 4px; padding: 0 6px; font-size: 12px; letter-spacing: .12em; transform: rotate(-6deg); }
+  .tag.false { display: inline-block; }
+  .stamp-in { animation: stamp .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+  .tag.false.stamp-in { animation: fadein .3s ease-out both; }
+  @keyframes stamp { from { transform: scale(2.6) rotate(-16deg); opacity: 0; } to { transform: scale(1) rotate(-6deg); opacity: 1; } }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .float { display: inline-block; font-weight: 800; font-size: 14px; margin-left: 4px; pointer-events: none;
+           animation: floatUp .8s ease-out forwards; }
+  .float.good { color: var(--green); } .float.bad { color: var(--muted); }
+  @keyframes floatUp { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-22px); opacity: 0; } }
+  .shake { animation: shake .4s ease-in-out; }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); }
+                     60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+  .xp { margin-top: 4px; text-align: left; }
+  .xp-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; font-size: 15px; }
+  .xpbar > div { background: var(--red); }
+  .breakdown { list-style: none; padding: 0; margin: 10px 0 0; font-size: 15px; }
+  .breakdown li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+  .breakdown li.total { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 6px; }
+  .clean-read { margin: 10px 0 0; font-weight: 800; color: var(--green); }
+  .rankup { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 20; background: var(--red); color: #fff;
+            padding: 12px 20px; border-radius: 12px; font-size: 18px; box-shadow: var(--shadow); animation: drop .5s ease-out; }
+  @keyframes drop { from { transform: translate(-50%, -30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+  /* NEW: when "reduce motion" is switched on in the device settings, no animations at all. */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   [hidden] { display: none !important; }
-  /* BUILD 1: game feel. Stamps, shake, combo meter, editor level bar and sound switch. */
-  .hdr-right { display: flex; align-items: center; gap: 12px; }
-  .soundbtn { font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink);
-              background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 8px 14px; min-height: 44px; cursor: pointer; }
-  .soundbtn:hover { background: var(--grey-soft); }
-  .soundbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .soundbtn:focus-visible { outline: 3px solid #1d6fdc; outline-offset: 2px; }
-  .draft { position: relative; }
-  .hud { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; font-size: 15px; margin: 0 0 8px; min-height: 24px; }
-  .hud b { color: var(--red); }
-  #combo { display: inline-block; }
-  #combo.pop { animation: comboPop .3s ease-out; }
-  .stamp { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 5; white-space: nowrap;
-           font: 800 clamp(24px, 7vw, 46px) -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-           letter-spacing: .08em; padding: 2px 14px; border: 4px solid var(--red); border-radius: 8px; color: var(--red);
-           background: rgba(255, 253, 248, .75); opacity: 0; animation: stampIn .9s ease-out forwards; }
-  .stamp.false { color: var(--muted); border-color: var(--muted); font-size: clamp(18px, 5vw, 32px); }
-  @media (prefers-color-scheme: dark) { .stamp { background: rgba(33, 30, 26, .75); } }
-  .draft.shake { animation: shake .4s; }
-  .bonus { margin-top: 6px; color: var(--green); font-weight: 600; }
-  .rankup { margin-top: 10px; padding: 10px 14px; border: 2px solid var(--green); background: var(--green-soft); color: var(--ink);
-            border-radius: 10px; font-weight: 700; animation: comboPop .5s ease-out; }
-  .xp { margin-top: 10px; }
-  .xp-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-  @keyframes stampIn {
-    0%   { opacity: 0;   transform: translate(-50%, -50%) rotate(-8deg) scale(2.2); }
-    22%  { opacity: .95; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
-    75%  { opacity: .95; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
-    100% { opacity: 0;   transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
-  }
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); }
-    60% { transform: translateX(-4px); } 80% { transform: translateX(3px); }
-  }
-  @keyframes comboPop { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
-  /* Players who ask their device for less motion get no stamps, shakes or pops. */
-  @media (prefers-reduced-motion: reduce) {
-    .stamp { display: none; }
-    .draft.shake, #combo.pop, .rankup { animation: none; }
-    .meter > div { transition: none; }
-  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top ui">
     <div class="logo">RED PEN <span>by Shweta Bhatia</span></div>
-    <div class="hdr-right">
+    <div class="top-right">
       <div class="progress" id="progress" aria-live="polite"></div>
-      <button type="button" class="soundbtn ui" id="sound" aria-pressed="false">Sound: off</button>
+      <!-- NEW: sound on/off button (off by default) -->
+      <button type="button" class="soundbtn" id="soundBtn" aria-pressed="false">Sound: off</button>
     </div>
   </header>
 
@@ -541,169 +549,6 @@ const CATCH = 10, FALSE_FLAG = 5;
 let state = { round: 0, rounds: [], daily: false, marks: new Set(), checked: false, scores: [] };
 let selectedTopic = "mix";
 
-/* ------------------------------------------------------------------
-   BUILD 1: GAME FEEL (instant feedback, combos, XP and ranks, sound)
-   Everything here stays in the player's own browser. Nothing is sent
-   anywhere. The sections are:
-     1. Scoring settings you can change
-     2. Sound (made in the browser, off by default)
-     3. XP and editor levels (saved in the browser)
-     4. Working out the best possible score
-------------------------------------------------------------------- */
-
-/* 1. SCORING SETTINGS. Change these numbers to rebalance the game.
-   A catch scores CATCH times your combo. The combo goes up by one for each
-   catch in a row, to a top of MAX_COMBO, and drops to zero on a wrong flag.
-   A round with every mistake caught and no wrong flags earns CLEAN_BONUS. */
-const CLEAN_BONUS = 20;
-const MAX_COMBO = 5;
-
-/* 2. SOUND. Short sounds made by the browser itself (no sound files).
-   Off by default. The player's choice is remembered. */
-const SOUND_KEY = "redpen.sound.v1";
-let soundOn = false;
-try { soundOn = window.localStorage.getItem(SOUND_KEY) === "on"; } catch (e) { soundOn = false; }
-let audioCtx = null;
-function getAudio() {
-  if (!soundOn) return null;
-  try {
-    if (!audioCtx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      audioCtx = new AC();
-    }
-    if (audioCtx.state === "suspended") audioCtx.resume();
-    return audioCtx;
-  } catch (e) { return null; }
-}
-/* One short beep: pitch (Hz), when it starts, how long, wave shape, loudness,
-   and an optional pitch to slide down to. */
-function playTone(ctx, freq, start, dur, type, vol, slideTo) {
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  const t0 = ctx.currentTime + start;
-  o.type = type || "sine";
-  o.frequency.setValueAtTime(freq, t0);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
-  g.gain.setValueAtTime(vol || 0.15, t0);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(ctx.destination);
-  o.start(t0); o.stop(t0 + dur + 0.02);
-}
-/* A short burst of filtered noise, which sounds like a pen scratching paper. */
-function playScratch(ctx, start, dur) {
-  const len = Math.floor(ctx.sampleRate * dur);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const src = ctx.createBufferSource(); src.buffer = buf;
-  const f = ctx.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2500;
-  const g = ctx.createGain(); g.gain.value = 0.12;
-  src.connect(f); f.connect(g); g.connect(ctx.destination);
-  src.start(ctx.currentTime + start);
-}
-/* kind is "catch" (scratch plus a stamp thud), "false" (low buzz) or "rankup" (three rising notes). */
-function playSound(kind) {
-  const ctx = getAudio();
-  if (!ctx) return;
-  try {
-    if (kind === "catch") {
-      playScratch(ctx, 0, 0.09);
-      playTone(ctx, 150, 0.08, 0.16, "sine", 0.3, 55);
-      playTone(ctx, 660, 0.12, 0.1, "triangle", 0.07);
-    } else if (kind === "false") {
-      playTone(ctx, 140, 0, 0.22, "sawtooth", 0.07, 90);
-    } else if (kind === "rankup") {
-      playTone(ctx, 523, 0, 0.14, "triangle", 0.12);
-      playTone(ctx, 659, 0.14, 0.14, "triangle", 0.12);
-      playTone(ctx, 784, 0.28, 0.26, "triangle", 0.12);
-    }
-  } catch (e) { /* sound is a bonus: if it fails, the game carries on silently */ }
-}
-function updateSoundButton() {
-  const b = document.getElementById("sound");
-  if (!b) return;
-  b.textContent = soundOn ? "Sound: on" : "Sound: off";
-  b.setAttribute("aria-pressed", soundOn ? "true" : "false");
-}
-function initSoundButton() {
-  updateSoundButton();
-  document.getElementById("sound").addEventListener("click", () => {
-    soundOn = !soundOn;
-    try { window.localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch (e) { /* ignore */ }
-    updateSoundButton();
-    if (soundOn) playSound("catch");
-  });
-}
-
-/* 3. XP AND EDITOR LEVELS.
-   Every point you score in a round also counts as XP (a round that scores
-   below zero adds nothing). XP is saved in the browser. The "xp" numbers
-   below are the XP needed to reach each level, so change them to make
-   levelling up faster or slower. */
-const XP_KEY = "redpen.xp.v1";
-const LEVELS = [
-  { name: "Intern", xp: 0 },
-  { name: "Copy Editor", xp: 150 },
-  { name: "Fact-Checker", xp: 500 },
-  { name: "Managing Editor", xp: 1200 },
-  { name: "The Sharp Red Pen", xp: 2500 }
-];
-let memoryXp = 0;
-function loadXp() {
-  try {
-    const v = parseInt(window.localStorage.getItem(XP_KEY), 10);
-    if (!isNaN(v) && v >= 0) return v;
-  } catch (e) { /* saving is blocked: use the copy kept for this visit */ }
-  return memoryXp;
-}
-function saveXp(n) {
-  memoryXp = n;
-  try { window.localStorage.setItem(XP_KEY, String(n)); } catch (e) { /* ignore */ }
-}
-function levelFor(xp) {
-  let idx = 0;
-  LEVELS.forEach((l, k) => { if (xp >= l.xp) idx = k; });
-  return idx;
-}
-function xpInfo(xp) {
-  const idx = levelFor(xp), cur = LEVELS[idx], next = LEVELS[idx + 1] || null;
-  return {
-    name: cur.name,
-    next: next ? next.name : null,
-    toNext: next ? next.xp - xp : 0,
-    pct: next ? Math.min(100, Math.round((xp - cur.xp) / (next.xp - cur.xp) * 100)) : 100
-  };
-}
-/* Adds the points from a finished round to the saved XP. Says whether the player just reached a new level. */
-function awardXp(pts) {
-  const gain = Math.max(0, pts);
-  const before = loadXp(), after = before + gain;
-  saveXp(after);
-  const lvAfter = levelFor(after);
-  return { gain: gain, total: after, rankedUp: lvAfter > levelFor(before), name: LEVELS[lvAfter].name };
-}
-function xpBarHtml(xp) {
-  const i = xpInfo(xp);
-  const label = i.next ? `${i.toNext} XP to ${i.next}` : "Top level reached";
-  return `<div class="xp"><div class="xp-top"><b>${esc(i.name)}</b><span class="muted">${xp} XP. ${esc(label)}</span></div>` +
-    `<div class="meter" role="progressbar" aria-label="Progress to the next level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${i.pct}"><div style="width:${i.pct}%"></div></div></div>`;
-}
-function xpCardHtml() {
-  return `<div class="card"><h2 class="ui">Your editor level</h2>${xpBarHtml(loadXp())}</div>`;
-}
-
-/* 4. THE BEST POSSIBLE SCORE for a set of rounds: every mistake caught in order
-   with the combo building up, plus the clean read bonus for every round.
-   The ranks at the end of a game are worked out against this number. */
-function maxPoints(rounds) {
-  let streak = 0, total = 0;
-  rounds.forEach(r => {
-    r.sentences.forEach(s => { if (s.err) { streak++; total += CATCH * Math.min(streak, MAX_COMBO); } });
-    total += CLEAN_BONUS;
-  });
-  return total;
-}
-
 function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 /* Like esc, but also safe inside quotes in an HTML attribute (for links and form values). */
 function escAttr(s) { return esc(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
@@ -813,10 +658,12 @@ function startDaily() {
 function finishDaily() {
   const day = todayStr();
   const total = totalErrors();
-  const max = maxPoints(state.rounds);
+  /* CHANGED: points now include combos and the Clean read bonus, so there is
+     no fixed maximum. The title still comes from catches and false alarms. */
+  const max = null;
   const score = Math.max(0, state.scores.reduce((n, s) => n + s.pts, 0));
   const caught = state.scores.reduce((n, s) => n + s.hits, 0);
-  const rank = rankFor(Math.round(score / max * 100));
+  const rank = titleFromScores();
   const prev = loadDaily();
   const streak = (prev && prev.lastDate === previousDay(day)) ? (prev.streak || 0) + 1 : 1;
   const rec = { lastDate: day, score: score, max: max, caught: caught, total: total, rank: rank, streak: streak };
@@ -840,17 +687,17 @@ function renderDailyResult(rec, missed) {
   app.innerHTML = `
     <div class="card" style="text-align:center">
       <h2 class="ui">Daily Challenge, ${esc(prettyDate(rec.lastDate))}</h2>
-      <div class="big">${rec.score}<span style="font-size:.35em;color:var(--muted)"> / ${rec.max}</span></div>
+      <div class="big">${rec.score}<span style="font-size:.35em;color:var(--muted)">${rec.max ? " / " + rec.max : " points"}</span></div>
       <div class="rank">${esc(rec.rank)}</div>
       <p class="score">You caught ${rec.caught} of ${rec.total} planted mistakes.</p>
       <p class="score streak">${esc(streakText(rec.streak))}</p>
       <p style="margin:8px 0 0"><b>Come back tomorrow for a new round.</b></p>
+      ${xpBarHtml(loadXp())}
       <div class="row ui" style="justify-content:center">
         <button class="btn" id="share">Share my score</button>
         <button class="btn ghost" id="home">Back to start</button>
       </div>
     </div>
-    ${xpCardHtml()}
     ${checklistHtml}`;
   attachShare(shareText);
   $("#home").addEventListener("click", renderStart);
@@ -1672,7 +1519,7 @@ function renderCheckerResults(focusCheck) {
     ev.preventDefault();
     const li = $("#flag-" + a.dataset.i);
     if (!li) return;
-    li.scrollIntoView({ behavior: "smooth", block: "center" });
+    li.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
     li.classList.add("flash");
     setTimeout(() => li.classList.remove("flash"), 1200);
     li.querySelector("input").focus({ preventScroll: true });
@@ -2027,7 +1874,11 @@ function renderStart() {
   app.innerHTML = `
     <h1>Can you out-edit<br>an <em>AI</em>?</h1>
     <p class="lede">An AI wrote these drafts, fast and with total confidence. Your job: hold the red pen, check each draft against its house rules, and catch what it got wrong.</p>
-    ${xpCardHtml()}
+    <div class="card">
+      <h2 class="ui">Your rank</h2>
+      ${xpBarHtml(loadXp())}
+      <p class="muted ui" style="margin:8px 0 0">Every point you score adds to your XP. Ranks: ${XP_RANKS.map(r => esc(r.name)).join(", ")}.</p>
+    </div>
     <div class="card">
       <h2 class="ui">Daily Challenge</h2>
       <p style="margin:0 0 6px">${doneToday ? "You have played today's round. Tap to see your score." : "One round a day, the same for everyone today (" + esc(prettyDate(day)) + ")."}${testNote}</p>
@@ -2042,9 +1893,9 @@ function renderStart() {
       <h2 class="ui">How to play</h2>
       <ol class="rules">
         <li>Read the brief and the house rules.</li>
-        <li>Tap every sentence you would mark with the red pen. You see the verdict at once.</li>
-        <li>Each catch scores ${CATCH}, multiplied by your combo (up to x${MAX_COMBO}). A wrong flag costs ${FALSE_FLAG} and resets the combo.</li>
-        <li>Catch every mistake with no wrong flags for a +${CLEAN_BONUS} clean read bonus.</li>
+        <li>Tap every sentence you would mark with the red pen. You'll know straight away if you're right.</li>
+        <li>Each catch scores ${CATCH} x your combo. Catches in a row raise the combo, up to x${MAX_COMBO}.</li>
+        <li>A false alarm costs ${FALSE_FLAG} and resets your combo. Finish a round with at least one catch and no false alarms for a +${CLEAN_READ_BONUS} Clean read bonus.</li>
       </ol>
       <div class="row"><button class="btn" id="start">Pick up the pen</button></div>
     </div>
@@ -2066,17 +1917,177 @@ function renderStart() {
 }
 
 /* ------------------------------------------------------------------
-   BUILD 1: THE ROUND SCREEN (instant verdicts)
-   Tap a sentence and the game tells you straight away:
-     - a real mistake: a red CAUGHT stamp, points times your combo, combo goes up
-     - a fine sentence: a NOT A MISTAKE stamp, minus points, combo drops to zero
-   The round ends by itself when every mistake is caught, or when the
-   player taps "I'm done" to see what they missed. Then the "Why this was
-   wrong" cards appear, and the round's points are added to the player's XP.
+   NEW: GAME FEEL
+   Instant feedback when a sentence is flagged, a combo multiplier,
+   a "Clean read" bonus, XP with ranks, and optional sounds.
+   XP and the sound setting are kept in this browser only (localStorage).
+   Nothing is sent anywhere.
+------------------------------------------------------------------- */
+
+/* Combo: each catch in a row raises the multiplier by 1, up to x5.
+   A false alarm resets it. A catch scores CATCH (10) x the multiplier. */
+const MAX_COMBO = 5;
+/* Bonus for finishing a round with at least one catch and no false alarms. */
+const CLEAN_READ_BONUS = 20;
+/* XP ranks, in order, with the total XP needed to reach each one.
+   Change the numbers to make ranks quicker or slower to reach. */
+const XP_RANKS = [
+  { name: "Intern",            xp: 0 },
+  { name: "Copy Editor",       xp: 200 },
+  { name: "Fact-Checker",      xp: 600 },
+  { name: "Managing Editor",   xp: 1500 },
+  { name: "The Sharp Red Pen", xp: 3000 }
+];
+const XP_KEY = "redpen.xp.v1";
+const SOUND_KEY = "redpen.sound";
+
+/* Is "reduce motion" switched on in the player's device settings? */
+function reducedMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+/* Scrolls smoothly, or instantly when reduced motion is on. */
+function scrollBehavior() { return reducedMotion() ? "auto" : "smooth"; }
+
+/* XP: loading, saving, and working out the rank. */
+let memoryXp = 0;
+function loadXp() {
+  try { const v = parseInt(window.localStorage.getItem(XP_KEY), 10); if (!isNaN(v) && v >= 0) return v; } catch (e) { /* ignore */ }
+  return memoryXp;
+}
+function saveXp(v) {
+  memoryXp = v;
+  try { window.localStorage.setItem(XP_KEY, String(v)); } catch (e) { /* saving blocked: keep it for this visit */ }
+}
+function xpRankIndex(xp) {
+  let idx = 0;
+  XP_RANKS.forEach((r, k) => { if (xp >= r.xp) idx = k; });
+  return idx;
+}
+/* Adds the points from a round to the total XP (negative rounds add nothing)
+   and reports whether the player reached a new rank. */
+function addXp(points) {
+  const before = loadXp();
+  const after = before + Math.max(0, points);
+  saveXp(after);
+  const a = xpRankIndex(before), b = xpRankIndex(after);
+  return { before: before, after: after, gained: after - before, rankUp: b > a ? XP_RANKS[b].name : null };
+}
+/* The rank name and progress bar toward the next rank. */
+function xpBarHtml(xp) {
+  const i = xpRankIndex(xp), cur = XP_RANKS[i], next = XP_RANKS[i + 1];
+  const pct = next ? Math.round((xp - cur.xp) / (next.xp - cur.xp) * 100) : 100;
+  const line = next ? `${xp} XP, ${next.xp - xp} to ${next.name}` : `${xp} XP, top rank reached`;
+  return `<div class="xp ui">
+      <div class="xp-top"><span>Rank: <b>${esc(cur.name)}</b></span><span class="muted">${esc(line)}</span></div>
+      <div class="meter xpbar" role="progressbar" aria-label="Progress to the next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div style="width:${pct}%"></div></div>
+    </div>`;
+}
+/* The big "Rank up!" message. */
+function showRankUp(name) {
+  const el = document.createElement("div");
+  el.className = "rankup ui";
+  el.setAttribute("role", "status");
+  el.innerHTML = `Rank up! You're now <b>${esc(name)}</b>.`;
+  document.body.appendChild(el);
+  playSound("rankup");
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* SOUNDS. Made by the browser itself (no audio files). Off by default;
+   the "Sound" button in the top corner switches them on or off. */
+let soundOn = false;
+try { soundOn = window.localStorage.getItem(SOUND_KEY) === "on"; } catch (e) { soundOn = false; }
+let audioCtx = null;
+function playSound(kind, level) {
+  if (!soundOn) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = audioCtx || new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    /* One short beep: pitch, when it starts, how long, wave shape, volume. */
+    const beep = (freq, at, dur, type, vol) => {
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = type || "sine";
+      osc.frequency.setValueAtTime(freq, t0 + at);
+      gain.gain.setValueAtTime(0.0001, t0 + at);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.15, t0 + at + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0 + at); osc.stop(t0 + at + dur + 0.02);
+    };
+    if (kind === "catch") {            /* rises in pitch as the combo grows */
+      const f = 520 * Math.pow(1.12, (level || 1) - 1);
+      beep(f, 0, 0.12, "triangle"); beep(f * 1.5, 0.08, 0.16, "triangle");
+    } else if (kind === "false") {     /* a low "nope" buzz */
+      beep(190, 0, 0.16, "square", 0.06); beep(140, 0.12, 0.2, "square", 0.06);
+    } else if (kind === "clean") {
+      beep(660, 0, 0.14); beep(880, 0.1, 0.18);
+    } else if (kind === "rankup") {
+      [523, 659, 784, 1047].forEach((f, k) => beep(f, k * 0.11, 0.22, "triangle"));
+    } else if (kind === "on") {
+      beep(880, 0, 0.08);
+    }
+  } catch (e) { /* sound not available: stay silent */ }
+}
+function updateSoundBtn() {
+  const btn = $("#soundBtn");
+  btn.textContent = soundOn ? "Sound: on" : "Sound: off";
+  btn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+}
+function wireSoundBtn() {
+  updateSoundBtn();
+  $("#soundBtn").addEventListener("click", () => {
+    soundOn = !soundOn;
+    try { window.localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch (e) { /* ignore */ }
+    updateSoundBtn();
+    playSound("on");
+  });
+}
+
+/* Restarts a CSS animation on an element (used for the combo "pop" and the shake). */
+function replayAnimation(el, cls) {
+  if (!el || reducedMotion()) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+/* A small "+20" or "-5" that floats up from a flagged sentence. */
+function floatPoints(btn, text, good) {
+  if (reducedMotion()) return;
+  const f = document.createElement("span");
+  f.className = "float ui " + (good ? "good" : "bad");
+  f.textContent = text;
+  f.setAttribute("aria-hidden", "true");
+  btn.appendChild(f);
+  setTimeout(() => f.remove(), 900);
+}
+/* Updates the combo, the "Found" count and the round points shown during play. */
+function updateHud(n) {
+  const mult = Math.max(1, Math.min(MAX_COMBO, state.combo || 0));
+  const combo = $("#combo");
+  combo.textContent = `Combo x${mult}`;
+  combo.className = "combo ui" + (mult > 1 ? " hot" : "");
+  combo.setAttribute("data-level", String(mult));
+  $("#found").textContent = `Found ${state.rhits} of ${n}`;
+  $("#rpts").textContent = `${state.rpts} points`;
+}
+
+/* ------------------------------------------------------------------
+   CHANGED: a round. Each round shows its topic tag above the title.
+   NEW: tapping a sentence gives instant feedback.
+   - A real mistake: a red "CAUGHT" stamp, points x your combo, combo +1.
+   - A false alarm: the draft shakes, "Not a mistake" appears, you lose
+     5 points and your combo resets.
+   A flagged sentence can't be un-flagged. When you've found every
+   mistake the round ends by itself, or press "Finish round" at any time.
 ------------------------------------------------------------------- */
 function renderRound() {
   const r = state.rounds[state.round];
   const n = r.sentences.filter(s => s.err).length;
+  state.combo = state.combo || 0;
+  state.bestCombo = state.bestCombo || 0;
   progress.textContent = state.daily ? "Daily Challenge" : `Round ${state.round + 1} of ${state.rounds.length}`;
   const draft = r.sentences.map((s, i) =>
     `<button class="sent" type="button" data-i="${i}" aria-pressed="false">${esc(s.t)}</button>`).join(" ");
@@ -2089,109 +2100,79 @@ function renderRound() {
       <h2 class="ui">House rules</h2>
       <ul class="rules">${r.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
     </div>
-    <p class="task ui">The AI's draft. <strong>${n} sentence${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} the red pen.</strong> Tap a sentence to mark it. You will see the verdict straight away.</p>
-    <div class="hud ui"><span>Combo: <b id="combo"></b></span><span id="rpts"></span><span id="hudmsg" aria-live="polite"></span></div>
+    <p class="task ui">The AI's draft. <strong>${n} sentence${n === 1 ? "" : "s"} need${n === 1 ? "s" : ""} the red pen.</strong> Tap a sentence to flag it. You'll know straight away.</p>
+    <div class="hud ui" id="hud"><span class="combo ui" id="combo">Combo x1</span><span id="found"></span><span id="rpts"></span></div>
     <div class="card draft" id="draft">${draft}</div>
-    <div class="row ui"><button class="btn" id="check">I'm done: show what I missed</button><span class="score" id="count">0 marked</span></div>
+    <div class="row ui"><button class="btn" id="check">Finish round</button></div>
+    <div class="sr" id="say" aria-live="assertive"></div>
     <div class="results" id="results" aria-live="polite"></div>`;
   state.marks = new Set(); state.checked = false;
-  state.rPts = 0; state.rHits = 0; state.rFalses = 0; state.rTotal = n;
-  if (typeof state.combo !== "number") state.combo = 0;   /* the combo carries over between rounds in one game */
-  updateHud(false);
-  document.querySelectorAll(".sent").forEach(b => b.addEventListener("click", () => flagSentence(b)));
-  $("#check").addEventListener("click", finishRound);
-}
-
-/* Updates the combo, the round points and the "marked" counter above the draft. */
-function updateHud(popCombo) {
-  const c = $("#combo");
-  if (!c) return;
-  c.textContent = state.combo > 0 ? "x" + Math.min(state.combo, MAX_COMBO) : "none";
-  if (popCombo) { c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop"); }
-  $("#rpts").textContent = `This round: ${state.rPts >= 0 ? "+" : ""}${state.rPts} points`;
-  $("#count").textContent = `${state.marks.size} marked`;
-}
-
-/* The red stamp that slams down next to the sentence the player tapped. */
-function showStamp(b, text, kind) {
-  const d = $("#draft");
-  if (!d) return;
-  const st = document.createElement("div");
-  st.className = "stamp " + kind;
-  st.setAttribute("aria-hidden", "true");
-  st.textContent = text;
-  const y = b.offsetTop + b.offsetHeight / 2;
-  st.style.top = Math.max(24, Math.min(y, d.offsetHeight - 24)) + "px";
-  d.appendChild(st);
-  setTimeout(() => st.remove(), 950);
-  if (kind === "false") {
-    d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake");
-    setTimeout(() => d.classList.remove("shake"), 450);
-  }
-}
-
-/* What happens the moment the player taps a sentence. */
-function flagSentence(b) {
-  if (state.checked) return;
-  const i = +b.dataset.i;
-  if (state.marks.has(i)) return;
-  const s = state.rounds[state.round].sentences[i];
-  state.marks.add(i);
-  b.disabled = true; b.setAttribute("aria-pressed", "false");
-  let msg = "";
-  if (s.err) {
-    state.combo++;
-    const mult = Math.min(state.combo, MAX_COMBO), gain = CATCH * mult;
-    state.rPts += gain; state.rHits++;
-    b.classList.add("hit"); b.insertAdjacentHTML("beforeend", `<span class="tag hit">Caught</span>`);
-    showStamp(b, "CAUGHT", "hit");
-    playSound("catch");
-    msg = `Caught. +${gain} points` + (mult > 1 ? ` (combo x${mult})` : "") + ".";
-    updateHud(true);
-    if (state.rHits >= state.rTotal) {
-      msg += " That is every mistake.";
-      clearTimeout(state.timer);
-      state.timer = setTimeout(finishRound, 1000);
+  state.rhits = 0; state.rfalses = 0; state.rpts = 0; state.rcatchPts = 0;
+  updateHud(n);
+  document.querySelectorAll(".sent").forEach(b => b.addEventListener("click", () => {
+    const i = +b.dataset.i;
+    if (state.checked || state.marks.has(i)) return;
+    state.marks.add(i);
+    b.setAttribute("aria-pressed", "true");
+    b.setAttribute("aria-disabled", "true");
+    const s = r.sentences[i];
+    if (s.err) {
+      /* A correct catch. */
+      state.combo++;
+      state.bestCombo = Math.max(state.bestCombo, state.combo);
+      const mult = Math.min(MAX_COMBO, state.combo);
+      const pts = CATCH * mult;
+      state.rhits++; state.rpts += pts; state.rcatchPts += pts;
+      b.classList.add("hit");
+      b.insertAdjacentHTML("beforeend", `<span class="tag stamp${reducedMotion() ? "" : " stamp-in"}">Caught</span>`);
+      floatPoints(b, `+${pts}`, true);
+      playSound("catch", mult);
+      replayAnimation($("#combo"), "pop");
+      $("#say").textContent = `Caught! ${s.err.type}. ${pts} points. Combo x${mult}.`;
+    } else {
+      /* A false alarm. */
+      state.combo = 0;
+      state.rfalses++; state.rpts -= FALSE_FLAG;
+      b.classList.add("false");
+      b.insertAdjacentHTML("beforeend", `<span class="tag false${reducedMotion() ? "" : " stamp-in"}">Not a mistake</span>`);
+      floatPoints(b, `-${FALSE_FLAG}`, false);
+      playSound("false");
+      replayAnimation($("#draft"), "shake");
+      $("#say").textContent = `Not a mistake. Minus ${FALSE_FLAG} points. Combo reset.`;
     }
-  } else {
-    const hadCombo = state.combo > 0;
-    state.combo = 0; state.rPts -= FALSE_FLAG; state.rFalses++;
-    b.classList.add("false"); b.insertAdjacentHTML("beforeend", `<span class="tag false">Fine as written</span>`);
-    showStamp(b, "NOT A MISTAKE", "false");
-    playSound("false");
-    msg = `Not a mistake. -${FALSE_FLAG} points` + (hadCombo ? ", combo reset" : "") + ".";
-    updateHud(false);
-  }
-  $("#hudmsg").textContent = msg;
+    updateHud(n);
+    /* Every mistake found: end the round after a short pause. */
+    if (state.rhits === n) setTimeout(checkRound, reducedMotion() ? 300 : 900);
+  }));
+  $("#check").addEventListener("click", checkRound);
 }
 
 /* ------------------------------------------------------------------
-   Ending the round: shows the mistakes the player missed, builds the
-   "Why this was wrong" cards for EVERY planted mistake, adds the clean
-   read bonus when it was earned, and adds the points to the player's XP.
-   It also remembers which mistake types were missed, for the checklist
-   at the end of the game.
+   CHANGED: finishing a round.
+   Reveals any mistakes the player missed, adds the "Clean read" bonus
+   (+20 for no false alarms), adds the round's points to XP, and shows
+   a "Why this was wrong" card for EVERY planted mistake (with the "why"
+   text and a "How to spot it" tip). Sentences flagged by mistake appear
+   in a separate "Fine as written" card.
 ------------------------------------------------------------------- */
-function finishRound() {
+function checkRound() {
   if (state.checked) return;
-  clearTimeout(state.timer);
   const r = state.rounds[state.round];
   state.checked = true;
-  const hits = state.rHits, falses = state.rFalses;
   let misses = 0;
   let whyHtml = "", fineHtml = "";
   const missedTypes = [];
   const short = (t) => t.length > 110 ? t.slice(0, 110) + "..." : t;
   document.querySelectorAll(".sent").forEach(b => {
     const i = +b.dataset.i, s = r.sentences[i], marked = state.marks.has(i);
-    b.disabled = true; b.setAttribute("aria-pressed", "false");
+    b.setAttribute("aria-disabled", "true");
     let cls = "", label = "";
     if (s.err && marked) { cls = "hit"; label = "Caught"; }
     else if (s.err && !marked) {
       misses++; cls = "miss"; label = "Missed"; missedTypes.push(s.err.type);
-      b.classList.add("miss"); b.insertAdjacentHTML("beforeend", `<span class="tag miss">Missed</span>`);
+      b.classList.add("miss");
+      b.insertAdjacentHTML("beforeend", `<span class="tag miss">Missed</span>`);
     }
-    else if (!s.err && marked) { cls = "false"; label = "Fine as written"; }
     if (s.err) {
       whyHtml += `<div class="why-item ${cls}">
         <span class="badge ${cls}">${label}</span><b>${esc(s.err.type)}</b>
@@ -2203,28 +2184,40 @@ function finishRound() {
       fineHtml += `<div class="item false"><span class="q">"${esc(short(s.t))}"</span><br>This sentence follows the brief and the rules. Over-editing costs trust too.</div>`;
     }
   });
-  const bonus = (misses === 0 && falses === 0) ? CLEAN_BONUS : 0;
-  const pts = state.rPts + bonus;
-  state.scores.push({ hits, misses, falses, pts, missedTypes, bonus });
-  const xp = awardXp(pts);
+  const hits = state.rhits, falses = state.rfalses;
+  /* A Clean read needs no false alarms AND at least one catch
+     (so pressing "Finish round" straight away doesn't earn the bonus). */
+  const clean = falses === 0 && hits > 0;
+  const bonus = clean ? CLEAN_READ_BONUS : 0;
+  const pts = state.rpts + bonus;
+  /* "base" is the score without combo or bonus. It decides the end-of-game title. */
+  const base = hits * CATCH - falses * FALSE_FLAG;
+  state.scores.push({ hits: hits, misses: misses, falses: falses, pts: pts, base: base, bonus: bonus, missedTypes: missedTypes });
+  const xp = addXp(pts);
+  if (clean) playSound("clean");
+  if (xp.rankUp) setTimeout(() => showRankUp(xp.rankUp), reducedMotion() ? 0 : 500);
   const last = state.round === state.rounds.length - 1;
   $("#check").hidden = true;
-  $("#count").textContent = "";
   const verdict = misses === 0 && falses === 0 ? "Clean edit. Not a word out of place." : `Caught ${hits}, missed ${misses}, wrongly flagged ${falses}.`;
-  const rankUpHtml = xp.rankedUp ? `<div class="rankup ui" role="status">Rank up! You are now ${esc(xp.name)}.</div>` : "";
-  if (xp.rankedUp) { toast("Rank up: " + xp.name); playSound("rankup"); }
   $("#results").innerHTML = `
-    <div class="card ui"><b>${verdict}</b> <span class="score">${pts >= 0 ? "+" : ""}${pts} points</span>
-      ${bonus ? `<div class="bonus">Clean read bonus: +${bonus}</div>` : ""}
-      <div class="muted" style="margin-top:6px">+${xp.gain} XP</div>
-      ${xpBarHtml(xp.total)}
-      ${rankUpHtml}
+    <div class="card ui">
+      <b>${verdict}</b>
+      <ul class="breakdown">
+        <li><span>Catches (with combo)</span><b>+${state.rcatchPts}</b></li>
+        ${falses ? `<li><span>False alarms</span><b>-${falses * FALSE_FLAG}</b></li>` : ""}
+        <li><span>Clean read bonus${clean ? "" : " (needs a catch and no false alarms)"}</span><b>${clean ? "+" + CLEAN_READ_BONUS : "0"}</b></li>
+        <li class="total"><span>Round total</span><b>${pts >= 0 ? "+" : ""}${pts} points</b></li>
+      </ul>
+      ${clean ? `<p class="clean-read">Clean read! +${CLEAN_READ_BONUS} bonus.</p>` : ""}
+      ${xp.rankUp ? `<p class="clean-read">Rank up! You're now ${esc(xp.rankUp)}.</p>` : ""}
+      <p class="muted" style="margin:8px 0 6px">+${xp.gained} XP</p>
+      ${xpBarHtml(xp.after)}
     </div>
     <div class="card"><h2 class="ui">Why this was wrong</h2>${whyHtml}</div>
     ${fineHtml ? `<div class="card"><h2 class="ui">Fine as written</h2>${fineHtml}</div>` : ""}
     <div class="row ui"><button class="btn" id="next">${last ? "See my score" : "Next draft"}</button></div>`;
   $("#next").addEventListener("click", () => { if (last) renderEnd(); else { state.round++; renderRound(); window.scrollTo(0, 0); } });
-  $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#results").scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 }
 
 function rankFor(pct) {
@@ -2234,16 +2227,21 @@ function rankFor(pct) {
   if (pct >= 25) return "Fast-talking Intern";
   return "Overconfident Robot";
 }
+/* CHANGED: the end-of-game title is based on catches and false alarms only
+   (not combos or bonuses), so it stays a fair measure of accuracy. */
+function titleFromScores() {
+  const max = totalErrors() * CATCH;
+  const base = Math.max(0, state.scores.reduce((n, s) => n + (s.base !== undefined ? s.base : s.pts), 0));
+  return rankFor(max ? Math.round(base / max * 100) : 0);
+}
 
 function renderEnd() {
   /* NEW: a finished Daily Challenge gets its own result screen (and is saved). */
   if (state.daily) { finishDaily(); return; }
-  const max = maxPoints(state.rounds);
-  const raw = state.scores.reduce((n, s) => n + s.pts, 0);
-  const score = Math.max(0, raw);
-  const pct = Math.round(score / max * 100);
+  const score = Math.max(0, state.scores.reduce((n, s) => n + s.pts, 0));
   const caught = state.scores.reduce((n, s) => n + s.hits, 0);
-  const rank = rankFor(pct);
+  const clean = state.scores.filter(s => s.bonus > 0).length;
+  const rank = titleFromScores();
   progress.textContent = "Done";
 
   /* NEW: the "Your red-pen checklist".
@@ -2264,15 +2262,15 @@ function renderEnd() {
   app.innerHTML = `
     <div class="card" style="text-align:center">
       <h2 class="ui">Your edit is in</h2>
-      <div class="big">${score}<span style="font-size:.35em;color:var(--muted)"> / ${max}</span></div>
+      <div class="big">${score}<span style="font-size:.35em;color:var(--muted)"> points</span></div>
       <div class="rank">${esc(rank)}</div>
-      <p class="score">You caught ${caught} of ${totalErrors()} planted mistakes.</p>
+      <p class="score">You caught ${caught} of ${totalErrors()} planted mistakes.<br>Best combo: x${Math.min(MAX_COMBO, Math.max(1, state.bestCombo || 0))}. Clean reads: ${clean} of ${state.scores.length}.</p>
+      ${xpBarHtml(loadXp())}
       <div class="row ui" style="justify-content:center">
         <button class="btn" id="share">Share my score</button>
         <button class="btn ghost" id="again">Play again</button>
       </div>
     </div>
-    ${xpCardHtml()}
     <div class="card checklist"><h2 class="ui">Your red-pen checklist</h2>${checklistHtml}</div>`;
 
   /* NEW: the "Share my score" button. Copies the text and shows "Copied!".
@@ -2307,7 +2305,8 @@ function toast(msg) {
   setTimeout(() => t.classList.remove("show"), 2200);
 }
 
-initSoundButton();
+/* NEW: connect the sound button, then show the start screen. */
+wireSoundBtn();
 renderStart();
 </script>
 </body>
